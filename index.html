@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Area of Square Calculator Using Client–Server Architecture</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <div class="bg-glow bg-glow-blue" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-purple" aria-hidden="true"></div>
+
+  <div class="page-wrapper">
+    <!-- Header -->
+    <header class="site-header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="6" y="6" width="20" height="20" rx="4" stroke="white" stroke-width="2.5" fill="rgba(255,255,255,0.18)" />
+            <path d="M6 12H12V6" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.85" />
+            <circle cx="16" cy="16" r="2.2" fill="white" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Area of Square Calculator</h1>
+          <p class="brand-subtitle">Using Client–Server Architecture &middot; Flask REST API &amp; SQLite</p>
+        </div>
+      </div>
+
+      <div class="status-pill checking" id="serverStatus" role="status" aria-live="polite">
+        <span class="status-dot"></span>
+        <span id="serverStatusText">Checking Server&hellip;</span>
+      </div>
+    </header>
+
+    <!-- Main Dashboard Grid -->
+    <main class="dashboard-grid">
+      <!-- Left Card: Input Form & Workflow -->
+      <section class="card input-card" aria-labelledby="inputCardTitle">
+        <div class="card-header">
+          <div>
+            <h2 id="inputCardTitle" class="card-title">Enter Side Length</h2>
+            <p class="card-description">Input is sent via HTTP POST to the Python server for calculation.</p>
+          </div>
+          <span class="formula-badge" title="Area of Square Formula">A = s&sup2;</span>
+        </div>
+
+        <form id="calcForm" novalidate>
+          <div class="form-group">
+            <label for="sideLength" class="input-label">Side Length (s)</label>
+            <div class="input-wrapper" id="inputWrapper">
+              <input
+                type="text"
+                id="sideLength"
+                name="side_length"
+                inputmode="decimal"
+                autocomplete="off"
+                placeholder="e.g., 5 or 7.5"
+                aria-describedby="inputHint errorBox"
+              />
+              <span class="input-unit">units</span>
+            </div>
+            <p class="input-hint" id="inputHint">
+              Accepts positive integers or decimal numbers (must be greater than 0).
+            </p>
+          </div>
+
+          <div class="error-box" id="errorBox" role="alert" aria-live="assertive" hidden>
+            <svg class="error-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path
+                fill-rule="evenodd"
+                d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-5a.75.75 0 01.75.75v4.5a.75.75 0 01-1.5 0v-4.5A.75.75 0 0110 5zm0 10a1 1 0 100-2 1 1 0 000 2z"
+                clip-rule="evenodd"
+              />
+            </svg>
+            <span id="errorMessage"></span>
+          </div>
+
+          <div class="quick-samples" aria-label="Quick sample side lengths">
+            <span class="samples-label">Try:</span>
+            <button type="button" class="sample-chip" data-value="5">5</button>
+            <button type="button" class="sample-chip" data-value="7.5">7.5</button>
+            <button type="button" class="sample-chip" data-value="12">12</button>
+            <button type="button" class="sample-chip" data-value="3.25">3.25</button>
+          </div>
+
+          <div class="button-row">
+            <button type="submit" class="btn btn-primary" id="calculateBtn">
+              <span class="btn-spinner" id="btnSpinner" aria-hidden="true" hidden></span>
+              <svg class="btn-icon" id="btnCalcIcon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path
+                  fill-rule="evenodd"
+                  d="M4 2a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2V4a2 2 0 00-2-2H4zm2.25 3.75A.75.75 0 017 5h6a.75.75 0 01.75.75v2a.75.75 0 01-.75.75H7a.75.75 0 01-.75-.75v-2zm.75 4.75a.75.75 0 100 1.5.75.75 0 000-1.5zm3 0a.75.75 0 100 1.5.75.75 0 000-1.5zm3 0a.75.75 0 100 1.5.75.75 0 000-1.5zm-6 3a.75.75 0 100 1.5.75.75 0 000-1.5zm3 0a.75.75 0 100 1.5.75.75 0 000-1.5zm3 0a.75.75 0 100 1.5.75.75 0 000-1.5z"
+                  clip-rule="evenodd"
+                />
+              </svg>
+              <span id="calculateBtnText">Calculate Area</span>
+            </button>
+
+            <button type="button" class="btn btn-secondary" id="clearBtn">
+              <svg class="btn-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path
+                  fill-rule="evenodd"
+                  d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.28 7.22a.75.75 0 00-1.06 1.06L8.94 10l-1.72 1.72a.75.75 0 101.06 1.06L10 11.06l1.72 1.72a.75.75 0 101.06-1.06L11.06 10l1.72-1.72a.75.75 0 00-1.06-1.06L10 8.94 8.28 7.22z"
+                  clip-rule="evenodd"
+                />
+              </svg>
+              Clear
+            </button>
+          </div>
+        </form>
+
+        <!-- Client-Server Flow Visualization -->
+        <div class="architecture-strip" aria-label="Client-server request lifecycle">
+          <div class="arch-heading">Client&ndash;Server Workflow</div>
+          <div class="arch-steps">
+            <div class="arch-step" id="stepClient">
+              <div class="arch-step-badge">1</div>
+              <div class="arch-step-body">
+                <strong>Client</strong>
+                <span>Fetch POST</span>
+              </div>
+            </div>
+            <div class="arch-arrow" aria-hidden="true">&rarr;</div>
+            <div class="arch-step" id="stepServer">
+              <div class="arch-step-badge">2</div>
+              <div class="arch-step-body">
+                <strong>Flask Server</strong>
+                <span>A = s &times; s</span>
+              </div>
+            </div>
+            <div class="arch-arrow" aria-hidden="true">&rarr;</div>
+            <div class="arch-step" id="stepDb">
+              <div class="arch-step-badge">3</div>
+              <div class="arch-step-body">
+                <strong>SQLite DB</strong>
+                <span>Save &amp; JSON</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Card: Result & Square Illustration -->
+      <section class="card result-card" aria-labelledby="resultCardTitle">
+        <div class="card-header">
+          <div>
+            <h2 id="resultCardTitle" class="card-title">Calculation Result</h2>
+            <p class="card-description">Computed on the Python Flask server and returned as JSON.</p>
+          </div>
+          <span class="response-badge" id="responseBadge">Awaiting Input</span>
+        </div>
+
+        <div class="result-display" id="resultDisplay">
+          <span class="result-label">Calculated Area</span>
+          <div class="result-value-row">
+            <span class="result-value" id="areaValue">&mdash;</span>
+            <span class="result-unit" id="areaUnit">square units</span>
+          </div>
+          <p class="result-subtext" id="resultSubtext">
+            Enter a positive side length and click <strong>Calculate Area</strong>.
+          </p>
+        </div>
+
+        <!-- Dynamic Metrics Breakdown -->
+        <div class="metrics-row">
+          <div class="metric-item">
+            <span class="metric-label">Side Length (s)</span>
+            <strong class="metric-value mono" id="metricSide">&mdash;</strong>
+          </div>
+          <div class="metric-item metric-formula">
+            <span class="metric-label">Server Formula (s &times; s)</span>
+            <strong class="metric-value mono" id="metricFormula">A = s&sup2;</strong>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label">Area (A)</span>
+            <strong class="metric-value mono" id="metricArea">&mdash;</strong>
+          </div>
+        </div>
+
+        <!-- Square Illustration with Side-Length Labels -->
+        <div class="diagram-container">
+          <svg
+            id="squareDiagram"
+            class="square-svg"
+            viewBox="0 0 360 220"
+            role="img"
+            aria-label="Square illustration with side-length labels"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <defs>
+              <linearGradient id="squareFillGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.16" />
+                <stop offset="100%" stop-color="#7c3aed" stop-opacity="0.22" />
+              </linearGradient>
+              <linearGradient id="squareStrokeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#2563eb" />
+                <stop offset="100%" stop-color="#7c3aed" />
+              </linearGradient>
+              <pattern id="gridPattern" width="22" height="22" patternUnits="userSpaceOnUse">
+                <path d="M 22 0 L 0 0 0 22" fill="none" stroke="#6366f1" stroke-opacity="0.14" stroke-width="1" />
+              </pattern>
+              <marker id="dimArrowStart" markerWidth="7" markerHeight="7" refX="1" refY="3.5" orient="auto">
+                <path d="M7,0 L0,3.5 L7,7" fill="none" stroke="#4f46e5" stroke-width="1.3" />
+              </marker>
+              <marker id="dimArrowEnd" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+                <path d="M0,0 L7,3.5 L0,7" fill="none" stroke="#4f46e5" stroke-width="1.3" />
+              </marker>
+            </defs>
+
+            <!-- Top Dimension Line -->
+            <line
+              x1="116"
+              y1="30"
+              x2="244"
+              y2="30"
+              stroke="#4f46e5"
+              stroke-width="1.5"
+              stroke-dasharray="4 3"
+              marker-start="url(#dimArrowStart)"
+              marker-end="url(#dimArrowEnd)"
+            />
+            <rect x="132" y="10" width="96" height="20" rx="10" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1" />
+            <text id="labelTop" x="180" y="24" text-anchor="middle" class="svg-dim-text">s</text>
+
+            <!-- Left Dimension Line -->
+            <line
+              x1="92"
+              y1="48"
+              x2="92"
+              y2="176"
+              stroke="#4f46e5"
+              stroke-width="1.5"
+              stroke-dasharray="4 3"
+              marker-start="url(#dimArrowStart)"
+              marker-end="url(#dimArrowEnd)"
+            />
+            <text
+              id="labelLeft"
+              x="76"
+              y="112"
+              text-anchor="middle"
+              dominant-baseline="middle"
+              transform="rotate(-90 76 112)"
+              class="svg-dim-text"
+            >s</text>
+
+            <!-- Square Shape -->
+            <rect x="114" y="46" width="132" height="132" rx="8" fill="url(#squareFillGrad)" />
+            <rect x="114" y="46" width="132" height="132" rx="8" fill="url(#gridPattern)" />
+            <rect
+              x="114"
+              y="46"
+              width="132"
+              height="132"
+              rx="8"
+              fill="none"
+              stroke="url(#squareStrokeGrad)"
+              stroke-width="2.5"
+            />
+
+            <!-- Right-angle Corner Markers -->
+            <path d="M114 60 H128 V46" fill="none" stroke="#2563eb" stroke-width="1.6" opacity="0.7" />
+            <path d="M232 46 V60 H246" fill="none" stroke="#6366f1" stroke-width="1.6" opacity="0.7" />
+            <path d="M114 164 H128 V178" fill="none" stroke="#6366f1" stroke-width="1.6" opacity="0.7" />
+            <path d="M232 178 V164 H246" fill="none" stroke="#7c3aed" stroke-width="1.6" opacity="0.7" />
+
+            <!-- Center Area Label -->
+            <text x="180" y="102" text-anchor="middle" class="svg-center-caption">AREA</text>
+            <text id="labelCenterArea" x="180" y="122" text-anchor="middle" class="svg-center-value">A = s&sup2;</text>
+            <text id="labelCenterUnit" x="180" y="139" text-anchor="middle" class="svg-center-unit">square units</text>
+
+            <!-- Bottom Helper Caption -->
+            <text id="labelBottom" x="180" y="202" text-anchor="middle" class="svg-bottom-caption">
+              Equal sides: Top = Bottom = Left = Right
+            </text>
+          </svg>
+        </div>
+
+        <div class="result-meta" id="resultMeta" hidden>
+          <span id="metaRecordId" class="mono">Record #&mdash;</span>
+          <span class="meta-dot">&bull;</span>
+          <span id="metaTimestamp">Saved at &mdash;</span>
+        </div>
+      </section>
+
+      <!-- Bottom Full-Width Card: Calculation History -->
+      <section class="card history-card" aria-labelledby="historyCardTitle">
+        <div class="card-header history-header">
+          <div class="history-title-group">
+            <h2 id="historyCardTitle" class="card-title">Calculation History</h2>
+            <span class="count-badge" id="historyCount">0 records</span>
+          </div>
+
+          <div class="history-actions">
+            <button type="button" class="btn btn-ghost" id="refreshHistoryBtn" title="Refresh history from database">
+              <svg class="btn-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path
+                  fill-rule="evenodd"
+                  d="M15.312 11.424a5.5 5.5 0 01-9.201 2.466l-.312-.311h2.433a.75.75 0 000-1.5H3.989a.75.75 0 00-.75.75v4.242a.75.75 0 001.5 0v-2.43l.31.31a7 7 0 0011.712-3.138.75.75 0 00-1.449-.39zm1.23-3.723a.75.75 0 00.219-.53V2.929a.75.75 0 00-1.5 0V5.36l-.31-.31A7 7 0 003.239 8.188a.75.75 0 101.448.389A5.5 5.5 0 0113.89 6.11l.311.31h-2.432a.75.75 0 000 1.5h4.243a.75.75 0 00.53-.219z"
+                  clip-rule="evenodd"
+                />
+              </svg>
+              Refresh
+            </button>
+
+            <div class="clear-history-control" id="clearHistoryControl">
+              <button type="button" class="btn btn-danger-outline" id="clearHistoryBtn" disabled>
+                Clear History
+              </button>
+              <div class="confirm-group" id="confirmClearGroup" hidden>
+                <span class="confirm-text">Clear all?</span>
+                <button type="button" class="btn btn-danger-solid" id="confirmClearBtn">Yes</button>
+                <button type="button" class="btn btn-ghost" id="cancelClearBtn">Cancel</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-wrapper" id="historyTableWrapper" hidden>
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Side Length (s)</th>
+                <th>Formula (s &times; s)</th>
+                <th>Area (sq. units)</th>
+                <th>Calculated At</th>
+                <th class="col-action">Action</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="empty-state" id="historyEmptyState">
+          <div class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <rect x="4" y="4" width="16" height="16" rx="3" />
+              <path d="M8 9h8M8 13h5M8 17h3" stroke-linecap="round" />
+            </svg>
+          </div>
+          <h3>No calculations saved yet</h3>
+          <p>Your completed calculations will be stored in <code>square_area.db</code> and appear here automatically.</p>
+        </div>
+
+        <div class="history-error" id="historyError" role="alert" hidden>
+          <span id="historyErrorText">Unable to load history.</span>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+      <p>
+        Area of Square Calculator Using Client&ndash;Server Architecture &middot;
+        Frontend: HTML, CSS, JavaScript &middot; Backend: Python Flask &middot; Database: SQLite
+        (<code>square_area.db</code>)
+      </p>
+    </footer>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
